@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5000:80"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=InvoiceFlow;User Id=sa;Password=InvoiceFlow2024!;TrustServerCertificate=true
+    depends_on:
+      - sqlserver
+    networks:
+      - invoiceflow-network
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    ports:
+      - "1433:1433"
+    environment:
+      - ACCEPT_EULA=Y
+      - MSSQL_SA_PASSWORD=InvoiceFlow2024!
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+    networks:
+      - invoiceflow-network
+
+  frontend:
+    build:
+      context: ./src/InvoiceFlow.Web
+      dockerfile: Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+    networks:
+      - invoiceflow-network
+
+networks:
+  invoiceflow-network:
+    driver: bridge
+
+volumes:
+  sqlserver-data:
